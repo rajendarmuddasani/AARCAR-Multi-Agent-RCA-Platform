@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AARCAR Report - {{ case.case_id }}</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; background:#f5f7fb; margin:0; padding:32px; color:#222; }
+    .container { max-width: 1100px; margin: 0 auto; background:white; padding:32px 40px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+    h1,h2,h3 { color:#1c3c3c; }
+    h1 { border-bottom:3px solid #ff6b35; padding-bottom:12px; }
+    h2 { margin-top:32px; border-left:4px solid #667eea; padding-left:10px; }
+    .meta { display:flex; gap:16px; flex-wrap:wrap; margin:12px 0 24px; }
+    .meta .card { background:linear-gradient(135deg,#667eea,#764ba2); color:white; padding:14px 18px; border-radius:10px; min-width:150px; }
+    .meta .card .label { font-size:.8em; opacity:.85; text-transform:uppercase; }
+    .meta .card .value { font-size:1.4em; font-weight:700; margin-top:4px; }
+    table { width:100%; border-collapse:collapse; margin:12px 0; font-size:.9em; }
+    th,td { border:1px solid #e5e7eb; padding:8px 10px; text-align:left; vertical-align:top; }
+    th { background:#f3f4f6; }
+    .band-must_fix { background:#fee2e2; color:#991b1b; padding:2px 8px; border-radius:10px; font-weight:600; }
+    .band-explanation { background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:10px; font-weight:600; }
+    .band-healthy { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:10px; font-weight:600; }
+    .hyp { background:#f8fafc; border-left:4px solid #38ef7d; padding:12px 16px; border-radius:8px; margin:12px 0; }
+    .plots img { max-width:100%; border:1px solid #e5e7eb; border-radius:8px; margin:10px 0; }
+    .caveat { background:#fff7ed; border-left:4px solid #ff6b35; padding:12px 16px; border-radius:8px; }
+    code { background:#eef; padding:2px 6px; border-radius:4px; }
+    .footer { color:#888; font-size:.85em; margin-top:32px; text-align:right; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AARCAR RCA Report - {{ case.case_id }}</h1>
+
+    <div class="meta">
+      <div class="card">
+        <div class="label">Product family</div>
+        <div class="value">{{ case.product_family or "—" }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Overall confidence</div>
+        <div class="value">{{ "{:.0%}".format(rca.overall_confidence or 0) }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Must-fix tests</div>
+        <div class="value">{{ rca.must_fix_tests|length }}</div>
+      </div>
+      <div class="card">
+        <div class="label">Explanation tests</div>
+        <div class="value">{{ rca.explanation_tests|length }}</div>
+      </div>
+    </div>
+
+    <h2>Executive summary</h2>
+    <p>{{ rca.executive_summary }}</p>
+
+    <h2>Ranked root cause hypotheses</h2>
+    {% if rca.ranked_hypotheses %}
+      {% for h in rca.ranked_hypotheses %}
+        <div class="hyp">
+          <strong>{{ loop.index }}. {{ h.hypothesis }}</strong>
+          <div><em>Dimension:</em> {{ h.dimension_of_variation or "—" }} &nbsp; <em>Confidence:</em> {{ "{:.0%}".format(h.confidence or 0) }}</div>
+          {% if h.supporting_evidence %}
+            <div><em>Supporting evidence:</em>
+              <ul>{% for e in h.supporting_evidence %}<li>{{ e }}</li>{% endfor %}</ul>
+            </div>
+          {% endif %}
+          {% if h.corrective_actions %}
+            <div><em>Corrective actions:</em>
+              <ul>{% for a in h.corrective_actions %}<li>{{ a }}</li>{% endfor %}</ul>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p><em>No hypotheses produced.</em></p>
+    {% endif %}
+
+    <h2>Must-fix tests (GRR &gt; 30%)</h2>
+    {% if rca.must_fix_tests %}
+    <table>
+      <tr><th>Test #</th><th>Test name</th><th>GRR% (6σ)</th><th>GRR% (5.15σ)</th><th>Dominant dim</th><th>Band</th></tr>
+      {% for t in rca.must_fix_tests %}
+      <tr>
+        <td>{{ t.test_number }}</td>
+        <td>{{ t.test_name }}</td>
+        <td>{{ "{:.1f}".format(t.grr_pct_6sigma or 0) }}</td>
+        <td>{{ "{:.1f}".format(t.grr_pct_5p15sigma or 0) }}</td>
+        <td>{{ t.likely_dimension_of_variation }}</td>
+        <td><span class="band-{{ t.classification_band }}">{{ t.classification_band }}</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p><em>None.</em></p>{% endif %}
+
+    <h2>Explanation tests (10% ≤ GRR ≤ 30%)</h2>
+    {% if rca.explanation_tests %}
+    <table>
+      <tr><th>Test #</th><th>Test name</th><th>GRR% (6σ)</th><th>Dominant dim</th></tr>
+      {% for t in rca.explanation_tests %}
+      <tr>
+        <td>{{ t.test_number }}</td>
+        <td>{{ t.test_name }}</td>
+        <td>{{ "{:.1f}".format(t.grr_pct_6sigma or 0) }}</td>
+        <td>{{ t.likely_dimension_of_variation }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p><em>None.</em></p>{% endif %}
+
+    <h2>Historical graph matches (Neo4j)</h2>
+    {% if state.graph_finding and state.graph_finding.items %}
+    <table>
+      <tr><th>Test #</th><th>Report</th><th>Study</th><th>Confirmed root cause</th><th>Corrective action</th><th>Issue</th></tr>
+      {% for m in state.graph_finding.items[:15] %}
+      <tr>
+        <td>{{ m.test_number }}</td>
+        <td>{{ m.report_id }}</td>
+        <td>{{ m.study_type }}</td>
+        <td>{{ m.confirmed_root_cause }}</td>
+        <td>{{ m.corrective_action }}</td>
+        <td>{% if m.issue_reference %}<a href="{{ m.issue_reference }}">link</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p><em>No graph matches (Neo4j unavailable or no historical overlap).</em></p>{% endif %}
+
+    <h2>Semantic similarity matches (ChromaDB)</h2>
+    {% if state.semantic_finding and state.semantic_finding.items %}
+    <table>
+      <tr><th>Doc</th><th>Test #</th><th>Distance</th><th>Snippet</th></tr>
+      {% for m in state.semantic_finding.items[:10] %}
+      <tr>
+        <td>{{ m.id }}</td>
+        <td>{{ m.metadata.test_number if m.metadata else "" }}</td>
+        <td>{{ "{:.3f}".format(m.distance) if m.distance is not none else "—" }}</td>
+        <td>{{ (m.text or "")[:220] }}...</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p><em>No semantic matches.</em></p>{% endif %}
+
+    <h2>Measurement evidence analysis</h2>
+    {% if state.evidence_finding %}
+      <p>{{ state.evidence_finding.summary }}</p>
+      {% set ef = state.evidence_finding.items[0] if state.evidence_finding.items else {} %}
+      {% if ef.setup_effects and ef.setup_effects.dominant_dim_counts %}
+        <h3>Dominant dimension counts (by top-variance source per test)</h3>
+        <table>
+          <tr><th>Dimension</th><th>Tests</th></tr>
+          {% for k,v in ef.setup_effects.dominant_dim_counts.items() %}
+            <tr><td>{{ k.replace("_std","") }}</td><td>{{ v }}</td></tr>
+          {% endfor %}
+        </table>
+      {% endif %}
+    {% endif %}
+
+    <h2>Plots</h2>
+    <div class="plots">
+      {% for p in plots %}
+        <img src="{{ p }}" alt="plot" />
+      {% endfor %}
+    </div>
+
+    <h2>Recommendations</h2>
+    <ul>{% for r in rca.recommendations %}<li>{{ r }}</li>{% endfor %}</ul>
+
+    <h2>Missing data / caveats</h2>
+    <div class="caveat">
+      {% if rca.missing_information %}
+        <ul>{% for m in rca.missing_information %}<li>{{ m }}</li>{% endfor %}</ul>
+      {% else %}
+        <em>No caveats flagged.</em>
+      {% endif %}
+    </div>
+
+    <div class="footer">
+      Case {{ case.case_id }} | Started {{ state.started_at }} | Finished {{ state.finished_at }}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Sample Test Failures Data
+# Use this file to test batch processing
+test_number,grr_value,binflip,description
+87654321,127.3,SB2->SB4,High GRR with binflip pattern
+87654322,95.5,,Normal GRR within specification
+87654323,142.8,SB1->SB3,Critical GRR exceeds threshold
+87654324,88.2,,Good measurement system
+87654325,115.6,SB2->SB2,Borderline GRR needs attention

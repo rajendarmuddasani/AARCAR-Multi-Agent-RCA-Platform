@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AARCAR - Upload GRR Report</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; background:#f5f7fb; margin:0; padding:40px; color:#222; }
+    .container { max-width: 780px; margin: 0 auto; background:white; padding:32px 40px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+    h1 { color:#1c3c3c; border-bottom:3px solid #ff6b35; padding-bottom:12px; }
+    .row { display:flex; gap:12px; margin:16px 0; }
+    label { font-weight:600; display:block; margin-bottom:6px; }
+    input[type=file], input[type=text], textarea { width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; background:#fafafa; box-sizing:border-box; }
+    button { background:linear-gradient(135deg,#667eea,#764ba2); color:white; font-weight:600; padding:12px 24px; border:none; border-radius:8px; cursor:pointer; font-size:1em; }
+    button:hover { opacity:.9; }
+    .hint { color:#666; font-size:.9em; margin-top:4px; }
+    .badge { display:inline-block; background:#ff6b35; color:white; padding:4px 10px; border-radius:12px; font-size:.8em; font-weight:600; margin-right:4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AARCAR - GRR Root Cause Analysis</h1>
+    <p>
+      <span class="badge">LangGraph</span>
+      <span class="badge">Neo4j</span>
+      <span class="badge">ChromaDB</span>
+      <span class="badge">LLM RCA</span>
+    </p>
+    <p>Upload a new GRR summary report (CSV or Parquet) and optionally the underlying measurement evidence Parquet used to generate the report.</p>
+    <form action="/api/v1/cases" method="post" enctype="multipart/form-data">
+      <div>
+        <label for="summary">GRR Summary Report (.csv or .parquet) *</label>
+        <input type="file" id="summary" name="summary" accept=".csv,.parquet" required />
+        <div class="hint">Required. One row per test with GRR% and classification band.</div>
+      </div>
+      <div style="margin-top:16px;">
+        <label for="evidence">Measurement Evidence Parquet (.parquet)</label>
+        <input type="file" id="evidence" name="evidence" accept=".parquet" />
+        <div class="hint">Optional but strongly recommended. Enables deterministic setup/temperature/repeatability analysis.</div>
+      </div>
+      <div class="row">
+        <div style="flex:1">
+          <label for="product_family">Product family (optional)</label>
+          <input type="text" id="product_family" name="product_family" placeholder="e.g. AtomCore-A1" />
+        </div>
+      </div>
+      <div>
+        <label for="notes">Notes (optional)</label>
+        <textarea id="notes" name="notes" rows="3" placeholder="Anything known about setup changes, new load board, new tester..."></textarea>
+      </div>
+      <div style="margin-top:24px;">
+        <button type="submit">Run RCA</button>
+      </div>
+    </form>
+    <p style="margin-top:24px; color:#666; font-size:.9em;">
+      Business rules: GRR &lt; 10% healthy | 10-30% explanation | &gt; 30% must-fix.
+    </p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,73 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Data directories (keep structure, ignore data)
+data/chromadb/
+data/plots/
+data/uploads/
+!data/sample/
+
+# Large generated corpus partitions (too large for GitHub; regenerate with: python main.py generate-corpus)
+data/synthetic/historical/report_summary/
+data/synthetic/historical/measurement_evidence/
+data/synthetic/historical/plots/
+
+# Generated outputs (contain local absolute paths)
+output/
+!output/.gitkeep
+
+# Neo4j data
+neo4j/data/
+neo4j/logs/
+
+# Internal / operational docs not for public repo
+WALKTHROUGH.md
+docs/PENDING_STEPS.md
+docs/AARCAR_COMPLETION_PROMPT.txt
+docs/AARCAR_MASTER_BUILD_PROMPT.txt
+
+# Local reports and GPT benchmark evidence (generated, not committed)
+reports/
+evidence/gpt_synthesis_benchmark.json
+
+# Logs
+*.log
+counts.log
+demo_case.log
+generate_corpus.log
+ingest_chroma.log
+neo4j/plugins/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Jupyter
+.ipynb_checkpoints/
